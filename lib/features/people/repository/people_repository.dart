@@ -12,6 +12,8 @@ abstract class PeopleRepository {
   Stream<List<StudentProfile>> streamStudents();
   Stream<List<TeacherProfile>> streamTeachers();
   Stream<List<StudentProfile>> streamBatchRoster(String batchId);
+  Stream<StudentProfile?> streamStudent(String uid);
+  Stream<TeacherProfile?> streamTeacher(String uid);
 
   Future<void> createStudent({
     required String name,
@@ -103,6 +105,24 @@ class FirestorePeopleRepository implements PeopleRepository {
         .orderBy('name')
         .snapshots()
         .map((s) => s.docs.map(StudentProfile.fromDoc).toList());
+  }
+
+  @override
+  Stream<StudentProfile?> streamStudent(String uid) {
+    return _firestore
+        .collection(FirestorePaths.students)
+        .doc(uid)
+        .snapshots()
+        .map((doc) => doc.exists ? StudentProfile.fromDoc(doc) : null);
+  }
+
+  @override
+  Stream<TeacherProfile?> streamTeacher(String uid) {
+    return _firestore
+        .collection(FirestorePaths.teachers)
+        .doc(uid)
+        .snapshots()
+        .map((doc) => doc.exists ? TeacherProfile.fromDoc(doc) : null);
   }
 
   @override

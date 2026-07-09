@@ -1,21 +1,72 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/role_scaffold.dart';
+import '../../batches/screens/teacher/my_batches_screen.dart';
+import '../../materials/screens/teacher/teacher_materials_screen.dart';
+import '../../notices/screens/teacher_notices_screen.dart';
 
-/// Placeholder for Day 2/3 (attendance marking, assignments, materials,
-/// notices - see the 3-day MVP plan). Wired up now so login -> role redirect
-/// is testable end to end.
 class TeacherHomeScreen extends StatelessWidget {
   const TeacherHomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const RoleScaffold(
+    return RoleScaffold(
       title: 'Teacher',
-      body: EmptyState(
-        icon: Icons.construction_outlined,
-        message: 'Teacher features are coming in Day 2/3 of the build.',
+      body: GridView.count(
+        padding: const EdgeInsets.all(16),
+        crossAxisCount: 2,
+        mainAxisSpacing: 16,
+        crossAxisSpacing: 16,
+        childAspectRatio: 1.1,
+        children: [
+          _HomeTile(
+            icon: Icons.groups_outlined,
+            label: 'My Batches',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const MyBatchesScreen()),
+            ),
+          ),
+          _HomeTile(
+            icon: Icons.campaign_outlined,
+            label: 'Notices',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const TeacherNoticesScreen()),
+            ),
+          ),
+          _HomeTile(
+            icon: Icons.folder_open_outlined,
+            label: 'Materials',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const TeacherMaterialsScreen()),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeTile extends StatelessWidget {
+  const _HomeTile({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 40, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(height: 12),
+            Text(label, style: Theme.of(context).textTheme.titleMedium),
+          ],
+        ),
       ),
     );
   }

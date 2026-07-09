@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/role_scaffold.dart';
 import '../../batches/screens/admin/batch_list_screen.dart';
 import '../../courses/screens/admin/course_list_screen.dart';
+import '../../notices/screens/notice_feed_screen.dart';
 import '../../people/screens/admin/student_list_screen.dart';
 import '../../people/screens/admin/teacher_list_screen.dart';
 
@@ -46,6 +47,15 @@ class AdminHomeScreen extends StatelessWidget {
             label: 'Batches',
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const BatchListScreen()),
+            ),
+          ),
+          _AdminTile(
+            icon: Icons.campaign_outlined,
+            label: 'Notices',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const NoticeFeedScreen(relevantBatchIds: null, canPublish: true),
+              ),
             ),
           ),
         ],
