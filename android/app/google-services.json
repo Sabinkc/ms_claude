@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "347998838652",
+    "project_id": "sabinkc9812",
+    "storage_bucket": "sabinkc9812.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:347998838652:android:7c567f8d2d14953b5ccef9",
+        "android_client_info": {
+          "package_name": "com.example.institute_management"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAhNVV5TIRprZsaF_3ZMJBLBDej0inXRE0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:347998838652:android:cd70783ffe45858d5ccef9",
+        "android_client_info": {
+          "package_name": "com.sabinkc.institute_management"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAhNVV5TIRprZsaF_3ZMJBLBDej0inXRE0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
