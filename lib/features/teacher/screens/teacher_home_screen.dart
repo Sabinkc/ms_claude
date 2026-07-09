@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/role_scaffold.dart';
+import '../../assignments/screens/teacher/teacher_assignments_screen.dart';
 import '../../batches/screens/teacher/my_batches_screen.dart';
 import '../../materials/screens/teacher/teacher_materials_screen.dart';
 import '../../notices/screens/teacher_notices_screen.dart';
@@ -38,6 +39,13 @@ class TeacherHomeScreen extends StatelessWidget {
             label: 'Materials',
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const TeacherMaterialsScreen()),
+            ),
+          ),
+          _HomeTile(
+            icon: Icons.assignment_outlined,
+            label: 'Assignments',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const TeacherAssignmentsScreen()),
             ),
           ),
         ],

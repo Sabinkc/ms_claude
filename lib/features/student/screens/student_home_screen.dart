@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/role_scaffold.dart';
+import '../../assignments/screens/student/student_assignments_screen.dart';
 import '../../attendance/screens/student/my_attendance_screen.dart';
 import '../../batches/screens/student/my_batches_screen.dart';
+import '../../fees/screens/student/student_fees_screen.dart';
 import '../../materials/screens/student/student_materials_screen.dart';
 import '../../notices/screens/student_notices_screen.dart';
 
@@ -46,6 +48,20 @@ class StudentHomeScreen extends StatelessWidget {
             label: 'Materials',
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const StudentMaterialsScreen()),
+            ),
+          ),
+          _HomeTile(
+            icon: Icons.assignment_outlined,
+            label: 'Assignments',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const StudentAssignmentsScreen()),
+            ),
+          ),
+          _HomeTile(
+            icon: Icons.receipt_long_outlined,
+            label: 'Fees',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const StudentFeesScreen()),
             ),
           ),
         ],

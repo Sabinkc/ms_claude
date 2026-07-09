@@ -25,23 +25,31 @@ lib/
     auth/          # login, role-redirect, AuthProvider
     people/        # student + teacher profiles (admin CRUD)
     courses/       # course catalog (admin CRUD)
-    batches/       # batches + roster management (admin CRUD)
-    student/       # student home (placeholder, Day 2/3)
-    teacher/       # teacher home (placeholder, Day 2/3)
-    admin/         # admin dashboard shell
+    batches/       # batches + roster management (admin CRUD) + roster views (teacher/student)
+    attendance/    # teacher marks, student views history+% (Day 2)
+    notices/       # publish (admin/teacher) + feed (all roles) (Day 2)
+    materials/     # teacher upload / student+teacher browse via Cloudinary (Day 2)
+    assignments/   # teacher create/grade, student submit (Day 3)
+    fees/          # admin invoice + record payment, student due banner + history (Day 3)
+    student/       # student home: grid nav to batches/attendance/notices/materials/assignments/fees
+    teacher/       # teacher home: grid nav to batches/notices/materials/assignments (no fees - teacher has no fee permissions)
+    admin/         # admin dashboard: 4 live count cards (Students/Teachers/Active Batches/Fees Due) + Students/Teachers/Courses/Batches/Notices/Fees nav tiles
 ```
 
 ## Current status
 
-**Day 1 is complete and verified on-device (Android emulator, 2026-07-09)** — not just written, actually confirmed working: login validation, Firebase Auth error handling, admin login → Firestore role lookup → role-redirect to Admin Dashboard, and a full Course create (form → Firestore write → security rules allow it → new doc appears live in the list) all observed working end-to-end.
+**As of 2026-07-09, code-complete state is ahead of the last on-device verification.** Day 1 was verified end-to-end on-device. Day 2 (attendance, notices, materials, batch roster views) has since been fully **written and wired in** — `flutter analyze` is clean and every screen is reachable from the student/teacher/admin home grids — but has **not yet been click-tested on-device this session**. Treat Day 2 as "should work, unverified" until it's actually run, per the "test each module before moving on" dev rule below.
 
-- Firebase backend live: Firestore + Auth (email/password) enabled, security rules v1 deployed (role/status read from `users/{uid}` via `get()`, not a custom claim).
-- Cloudinary configured: cloud name `diu0dlyft`, unsigned preset `institute_management` (see `lib/core/constants/app_config.dart`). Not yet exercised by any screen (no upload UI built yet).
+- Firebase backend live: Firestore + Auth (email/password) enabled, security rules deployed and already cover **all** collections including `assignments`/`submissions` and `feeInvoices`/`transactions` (role/status read from `users/{uid}` via `get()`, not a custom claim) — rules were written ahead of the Day 3 UI that will use them.
+- Cloudinary configured: cloud name `diu0dlyft`, unsigned preset `institute_management` (see `lib/core/constants/app_config.dart`). Exercised by the Day 2 materials-upload screen (`features/materials/screens/teacher/material_upload_screen.dart`) — confirm on-device along with the rest of Day 2.
 - Auth flow implemented and verified: login screen, `AuthGate` role-redirect, logout. No self-registration — admin creates every account.
 - Admin CRUD implemented and verified: Student, Teacher, Course, Batch (create/edit/deactivate, batch roster assign/remove). Course create specifically confirmed on-device; others written the same way but not each individually click-tested yet.
-- Student and Teacher home screens are placeholders only — their real features are Day 2/3 work (not started).
+- **Day 2 done (code, unverified on-device):** batch roster views (teacher/student), attendance (teacher marks via `mark_attendance_screen.dart`, teacher history, student views history+%), notices (publish + role-scoped feed), materials (teacher upload / teacher+student browse). Student and teacher home screens are real grids into these now, not placeholders.
+- **Day 3, Assignments done (code, unverified on-device, built 2026-07-09):** `features/assignments/` — teacher creates (title/description/batch/due date) and grades (per-student dialog: grade + optional feedback) via `AssignmentFormScreen`/`GradeSubmissionsScreen`; student browses across their batches and submits/resubmits via `SubmitAssignmentScreen` (resubmit locked once graded, client-side only — rules would still allow it). One `submissions/{studentUid}` doc per student per assignment, written with `set(merge:true)` so the same call handles first submit and resubmit. Wired into both home screens and `injection_container.dart`. Admin has **no** assignments UI, matching the existing precedent that admin's home only surfaces Students/Teachers/Courses/Batches/Notices — not Materials or Attendance either.
+- **Day 3, Fees done (code, unverified on-device, built 2026-07-09):** `features/fees/` — admin creates invoices (student picked from `PeopleRepository.streamStudents()`, amount, description, due date) via `InvoiceFormScreen`, and records payment via a confirm dialog on the shared `InvoiceDetailScreen` (`canRecordPayment: true`). "Record payment" always marks the **full** invoice amount paid — no partial-payment amount entry, matching the `due`/`paid`-only status decision — and atomically writes a `transactions/{id}` doc + flips `feeInvoices/{id}.status` via a Firestore `WriteBatch`. Student sees a due-banner (total outstanding, red if any invoice is overdue — client-computed, same pattern as the Day 2 low-attendance banner) plus per-invoice payment history, read-only (`canRecordPayment: false`). **Teacher has no fees UI at all** — the security rules never grant teachers any fee permission, so there's nothing for a teacher screen to do here.
+- **Day 3, admin dashboard count cards done (code, unverified on-device, built 2026-07-09):** `AdminHomeScreen` now shows a 2x2 grid of live `_CountCard`s above the nav tiles — Students (`PeopleRepository.streamStudents().length`), Teachers (`streamTeachers().length`), Active Batches (`streamBatches().where(isActive).length`), Fees Due (sum of unpaid `FeeInvoice.amount` from `FeeRepository.streamAll()`, shown as ₹, not a count). All client-computed from the same streams the list screens already use — no new aggregation query or Cloud Function. **This closes out all of Day 3's originally-scoped work** — nothing left to build for the 3-day plan except verification.
 - Android is the only configured platform so far (`flutterfire configure` for iOS failed locally on a missing Ruby `xcodeproj` gem; not blocking, just not done yet).
-- `file_picker` is **not** currently a dependency — it was added preemptively, but its 11.0.2 (and 11.0.1) Android build broke with `cannot find symbol FilePickerPlugin` in `GeneratedPluginRegistrant.java`. Removed since nothing used it yet. Re-add and re-verify carefully when building upload features (Day 2/3), it may need a different major version or a workaround.
+- `file_picker` is back in `pubspec.yaml` at **10.3.10** (pinned, not `^`) — the earlier 11.0.2/11.0.1 `FilePickerPlugin` Android build breakage is why it's pinned instead of caret-ranged. `fl_chart` was also added (not yet used by any screen — likely intended for the Day 3 admin dashboard, despite the original scope doc saying "no charts"; confirm intent before building charts).
 - A seed admin account exists in the live Firestore/Auth for testing: `admin@institute.test` / `AdminPass123!`. A test course ("Spoken English") also exists from verification — safe to delete/edit, it's not real data.
 - Known emulator gotcha: an emulator can wedge (100%+ CPU pegged, `adb shell` hangs even though `adb devices` shows it as attached). Fix is `adb kill-server`, kill the `qemu-system-aarch64` process, and relaunch — don't wait it out.
 
@@ -51,9 +59,9 @@ Student, Teacher, Admin — see the published design doc (3-Day Production MVP P
 
 ## Remaining roadmap
 
-**Day 2 (not started):** batch roster views for teacher/student, attendance (teacher marks, student views history+%), notices (publish + feed), materials (teacher upload / student browse via Cloudinary).
+**Day 2 (code complete, needs on-device verification):** batch roster views for teacher/student, attendance (teacher marks, student views history+%), notices (publish + feed), materials (teacher upload / student browse via Cloudinary). **Deliberately deferred verification:** user chose to build Day 3 first and on-device test Day 2 + Day 3 together afterward, rather than testing Day 2 before starting Day 3 (deviation from the usual "test each module before moving on" rule, made knowingly on 2026-07-09). Don't assume Day 2 was skipped by accident — it just hasn't been clicked through yet.
 
-**Day 3 (not started):** assignments (create/submit/grade), fees (invoice/payment/history + client-computed due banner), admin dashboard count cards, security rules hardening pass, on-device golden-path check per role, build + release.
+**Day 3:** assignments (create/submit/grade), fees (invoice/payment/history + client-computed due banner), and admin dashboard count cards — **all code complete**, see Current status above. All that's left across the whole 3-day plan: security rules hardening pass (rules already cover every collection in use, this is just a final review, not new rules), on-device golden-path check per role (covers Day 2 + Day 3 together, deliberately deferred until now), build + release.
 
 **Explicitly deferred past these 3 days (not bugs if missing):** self-registration/approval workflow, enrollment request/approval collection (admin assigns directly instead), FCM push notifications, scheduled Cloud Functions (no billing plan for Functions), CSV/report exports, in-app notification center, partial-payment invoice status.
 

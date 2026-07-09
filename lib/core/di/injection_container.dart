@@ -1,9 +1,11 @@
 import 'package:get_it/get_it.dart';
 
+import '../../features/assignments/repository/assignment_repository.dart';
 import '../../features/attendance/repository/attendance_repository.dart';
 import '../../features/auth/repository/auth_repository.dart';
 import '../../features/batches/repository/batch_repository.dart';
 import '../../features/courses/repository/course_repository.dart';
+import '../../features/fees/repository/fee_repository.dart';
 import '../../features/materials/repository/material_repository.dart';
 import '../../features/notices/repository/notice_repository.dart';
 import '../../features/people/repository/people_repository.dart';
@@ -28,4 +30,6 @@ void setupServiceLocator() {
   sl.registerLazySingleton<AttendanceRepository>(() => FirestoreAttendanceRepository());
   sl.registerLazySingleton<NoticeRepository>(() => FirestoreNoticeRepository());
   sl.registerLazySingleton<MaterialRepository>(() => FirestoreMaterialRepository());
+  sl.registerLazySingleton<AssignmentRepository>(() => FirestoreAssignmentRepository());
+  sl.registerLazySingleton<FeeRepository>(() => FirestoreFeeRepository());
 }
