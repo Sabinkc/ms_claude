@@ -33,13 +33,17 @@ lib/
 
 ## Current status
 
+**Day 1 is complete and verified on-device (Android emulator, 2026-07-09)** — not just written, actually confirmed working: login validation, Firebase Auth error handling, admin login → Firestore role lookup → role-redirect to Admin Dashboard, and a full Course create (form → Firestore write → security rules allow it → new doc appears live in the list) all observed working end-to-end.
+
 - Firebase backend live: Firestore + Auth (email/password) enabled, security rules v1 deployed (role/status read from `users/{uid}` via `get()`, not a custom claim).
-- Cloudinary configured: cloud name `diu0dlyft`, unsigned preset `institute_management` (see `lib/core/constants/app_config.dart`).
-- Auth flow implemented: login screen, `AuthGate` role-redirect, logout. No self-registration — admin creates every account.
-- Admin CRUD implemented and working: Student, Teacher, Course, Batch (create/edit/deactivate, batch roster assign/remove).
+- Cloudinary configured: cloud name `diu0dlyft`, unsigned preset `institute_management` (see `lib/core/constants/app_config.dart`). Not yet exercised by any screen (no upload UI built yet).
+- Auth flow implemented and verified: login screen, `AuthGate` role-redirect, logout. No self-registration — admin creates every account.
+- Admin CRUD implemented and verified: Student, Teacher, Course, Batch (create/edit/deactivate, batch roster assign/remove). Course create specifically confirmed on-device; others written the same way but not each individually click-tested yet.
 - Student and Teacher home screens are placeholders only — their real features are Day 2/3 work (not started).
 - Android is the only configured platform so far (`flutterfire configure` for iOS failed locally on a missing Ruby `xcodeproj` gem; not blocking, just not done yet).
-- On-device verification of the login flow was in progress on an Android emulator; the first emulator instance hung (pegged at 100%+ CPU, adb wedged) and had to be killed and relaunched — if you hit a similarly unresponsive emulator, kill the `qemu-system-aarch64` process and relaunch rather than waiting.
+- `file_picker` is **not** currently a dependency — it was added preemptively, but its 11.0.2 (and 11.0.1) Android build broke with `cannot find symbol FilePickerPlugin` in `GeneratedPluginRegistrant.java`. Removed since nothing used it yet. Re-add and re-verify carefully when building upload features (Day 2/3), it may need a different major version or a workaround.
+- A seed admin account exists in the live Firestore/Auth for testing: `admin@institute.test` / `AdminPass123!`. A test course ("Spoken English") also exists from verification — safe to delete/edit, it's not real data.
+- Known emulator gotcha: an emulator can wedge (100%+ CPU pegged, `adb shell` hangs even though `adb devices` shows it as attached). Fix is `adb kill-server`, kill the `qemu-system-aarch64` process, and relaunch — don't wait it out.
 
 ## Roles
 
