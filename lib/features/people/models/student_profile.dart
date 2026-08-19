@@ -20,6 +20,7 @@ class StudentProfile {
     required this.guardianPhone,
     required this.admissionDate,
     required this.batchIds,
+    this.photoUrl,
   });
 
   final String uid;
@@ -34,6 +35,7 @@ class StudentProfile {
   final String guardianPhone;
   final DateTime? admissionDate;
   final List<String> batchIds;
+  final String? photoUrl;
 
   factory StudentProfile.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data()!;
@@ -50,6 +52,7 @@ class StudentProfile {
       guardianPhone: data['guardianPhone'] as String? ?? '',
       admissionDate: (data['admissionDate'] as Timestamp?)?.toDate(),
       batchIds: List<String>.from(data['batchIds'] as List? ?? const []),
+      photoUrl: data['photoUrl'] as String?,
     );
   }
 }

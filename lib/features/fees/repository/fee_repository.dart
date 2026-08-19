@@ -5,7 +5,9 @@ import '../models/fee_invoice.dart';
 import '../models/fee_transaction.dart';
 
 abstract class FeeRepository {
-  Stream<List<FeeInvoice>> streamAll();
+  /// [limit] bounds the initial page for the admin invoice list; omit for
+  /// callers that need the full collection (dashboard Fees Due total).
+  Stream<List<FeeInvoice>> streamAll({int? limit});
   Stream<List<FeeInvoice>> streamForStudent(String studentId);
 
   Future<void> createInvoice({
@@ -17,6 +19,13 @@ abstract class FeeRepository {
   });
 
   Stream<List<FeeTransaction>> streamTransactions(String invoiceId);
+
+  /// All payment transactions across every invoice (collection-group query),
+  /// for admin income reporting. No orderBy so it doesn't need a
+  /// collection-group composite index - sorting/aggregation happens
+  /// client-side in the reports screen, same pattern as the rest of this
+  /// app's client-computed dashboards.
+  Stream<List<FeeTransaction>> streamAllTransactions();
 
   /// Records a transaction for the full invoice amount and flips the
   /// invoice's status to paid, atomically - v1 has no partial payments, so
@@ -43,11 +52,10 @@ class FirestoreFeeRepository implements FeeRepository {
       _collection.doc(invoiceId).collection(FirestorePaths.transactions);
 
   @override
-  Stream<List<FeeInvoice>> streamAll() {
-    return _collection
-        .orderBy('dueDate')
-        .snapshots()
-        .map((s) => s.docs.map(FeeInvoice.fromDoc).toList());
+  Stream<List<FeeInvoice>> streamAll({int? limit}) {
+    Query<Map<String, dynamic>> query = _collection.orderBy('dueDate');
+    if (limit != null) query = query.limit(limit);
+    return query.snapshots().map((s) => s.docs.map(FeeInvoice.fromDoc).toList());
   }
 
   @override
@@ -82,6 +90,14 @@ class FirestoreFeeRepository implements FeeRepository {
   Stream<List<FeeTransaction>> streamTransactions(String invoiceId) {
     return _transactionsOf(invoiceId)
         .orderBy('paidAt', descending: true)
+        .snapshots()
+        .map((s) => s.docs.map(FeeTransaction.fromDoc).toList());
+  }
+
+  @override
+  Stream<List<FeeTransaction>> streamAllTransactions() {
+    return _firestore
+        .collectionGroup(FirestorePaths.transactions)
         .snapshots()
         .map((s) => s.docs.map(FeeTransaction.fromDoc).toList());
   }

@@ -108,7 +108,10 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
         stream: sl<PeopleRepository>().streamBatchRoster(widget.batch.id),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return ErrorView(message: 'Could not load roster: ${snapshot.error}');
+            return ErrorView(
+              message: 'Could not load roster: ${snapshot.error}',
+              onRetry: () => setState(() {}),
+            );
           }
           if (!snapshot.hasData) {
             return const LoadingIndicator();
@@ -122,6 +125,16 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
 
           return Column(
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('${roster.length} students', style: Theme.of(context).textTheme.bodyMedium),
+                    Text('P = Present  L = Late  A = Absent', style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
+              ),
               Expanded(
                 child: ListView.separated(
                   itemCount: roster.length,

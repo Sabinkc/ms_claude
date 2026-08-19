@@ -2,9 +2,11 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/loading_indicator.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../../courses/models/course.dart';
 import '../../../courses/repository/course_repository.dart';
 import '../../../people/models/teacher_profile.dart';
@@ -33,6 +35,7 @@ class _BatchFormScreenState extends State<BatchFormScreen> {
   TimeOfDay? _endTime;
   String? _courseId;
   String? _teacherId;
+  late String _shift;
 
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -51,6 +54,7 @@ class _BatchFormScreenState extends State<BatchFormScreen> {
     _endTime = _parseTime(existing?.endTime);
     _courseId = existing?.courseId;
     _teacherId = existing?.teacherId;
+    _shift = existing?.shift ?? Shift.day;
   }
 
   TimeOfDay? _parseTime(String? value) {
@@ -88,6 +92,12 @@ class _BatchFormScreenState extends State<BatchFormScreen> {
       setState(() => _errorMessage = 'Pick at least one day and both start/end times.');
       return;
     }
+    final startMinutes = _startTime!.hour * 60 + _startTime!.minute;
+    final endMinutes = _endTime!.hour * 60 + _endTime!.minute;
+    if (endMinutes <= startMinutes) {
+      setState(() => _errorMessage = 'End time must be after start time.');
+      return;
+    }
 
     setState(() {
       _isSubmitting = true;
@@ -108,6 +118,7 @@ class _BatchFormScreenState extends State<BatchFormScreen> {
           endTime: _formatTime(_endTime!),
           room: _room.text.trim(),
           capacity: int.parse(_capacity.text.trim()),
+          shift: _shift,
         );
       } else {
         await repository.createBatch(
@@ -121,6 +132,7 @@ class _BatchFormScreenState extends State<BatchFormScreen> {
           endTime: _formatTime(_endTime!),
           room: _room.text.trim(),
           capacity: int.parse(_capacity.text.trim()),
+          shift: _shift,
         );
       }
       if (mounted) Navigator.of(context).pop();
@@ -159,6 +171,7 @@ class _BatchFormScreenState extends State<BatchFormScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      const SectionHeader(label: 'Course & teacher'),
                       AppTextField(label: 'Batch name', controller: _name, validator: _required),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
@@ -180,8 +193,19 @@ class _BatchFormScreenState extends State<BatchFormScreen> {
                             .toList(),
                         onChanged: (value) => setState(() => _teacherId = value),
                       ),
+                      const SizedBox(height: 28),
+                      const SectionHeader(label: 'Schedule'),
+                      DropdownButtonFormField<String>(
+                        initialValue: _shift,
+                        decoration: const InputDecoration(labelText: 'Shift', border: OutlineInputBorder()),
+                        items: Shift.all
+                            .map((s) => DropdownMenuItem(value: s, child: Text(Shift.label(s))))
+                            .toList(),
+                        onChanged: (value) => setState(() => _shift = value ?? _shift),
+                      ),
                       const SizedBox(height: 12),
-                      Text('Schedule days', style: Theme.of(context).textTheme.labelLarge),
+                      Text('Days', style: Theme.of(context).textTheme.labelLarge),
+                      const SizedBox(height: 4),
                       Wrap(
                         spacing: 8,
                         children: _weekdays.map((day) {
@@ -217,14 +241,15 @@ class _BatchFormScreenState extends State<BatchFormScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 28),
+                      const SectionHeader(label: 'Room & capacity'),
                       AppTextField(label: 'Room', controller: _room, validator: _required),
                       const SizedBox(height: 12),
                       AppTextField(
                         label: 'Capacity',
                         controller: _capacity,
                         keyboardType: TextInputType.number,
-                        validator: _requiredNumber,
+                        validator: (v) => Validators.positiveInt(v, label: 'Capacity'),
                       ),
                       if (_errorMessage != null) ...[
                         const SizedBox(height: 12),
@@ -254,10 +279,4 @@ class _BatchFormScreenState extends State<BatchFormScreen> {
 
   String? _required(String? value) =>
       (value == null || value.trim().isEmpty) ? 'Required' : null;
-
-  String? _requiredNumber(String? value) {
-    if (value == null || value.trim().isEmpty) return 'Required';
-    if (int.tryParse(value.trim()) == null) return 'Enter a valid number';
-    return null;
-  }
 }

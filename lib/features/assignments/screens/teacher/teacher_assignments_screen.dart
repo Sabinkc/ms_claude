@@ -15,7 +15,8 @@ class TeacherAssignmentsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final teacherId = context.read<AuthProvider>().appUser!.uid;
     return AssignmentListScreen(
-      assignmentsStream: sl<AssignmentRepository>().streamForTeacher(teacherId),
+      assignmentsStreamBuilder: ({limit}) =>
+          sl<AssignmentRepository>().streamForTeacher(teacherId, limit: limit),
       canCreate: true,
       onCreate: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const AssignmentFormScreen()),

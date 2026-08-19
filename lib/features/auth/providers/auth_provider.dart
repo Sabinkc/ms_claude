@@ -62,6 +62,15 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> logout() => _repository.logout();
 
+  /// Re-fetches the current user's doc after a self-service profile edit
+  /// (name/phone/photo), since [_appUser] is otherwise only refreshed on
+  /// auth state changes, not on every Firestore write.
+  Future<void> refreshAppUser() async {
+    if (_appUser == null) return;
+    _appUser = await _repository.getCurrentAppUser();
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _subscription.cancel();

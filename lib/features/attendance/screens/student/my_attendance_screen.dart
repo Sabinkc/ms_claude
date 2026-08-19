@@ -6,6 +6,7 @@ import '../../../../core/di/injection_container.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../../../core/widgets/loading_indicator.dart';
+import '../../../../core/widgets/search_field.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../models/attendance_record.dart';
 import '../../repository/attendance_repository.dart';
@@ -14,8 +15,22 @@ import '../../repository/attendance_repository.dart';
 /// attendance" threshold decision.
 const double _lowAttendanceThreshold = 0.75;
 
-class MyAttendanceScreen extends StatelessWidget {
+class MyAttendanceScreen extends StatefulWidget {
   const MyAttendanceScreen({super.key});
+
+  @override
+  State<MyAttendanceScreen> createState() => _MyAttendanceScreenState();
+}
+
+class _MyAttendanceScreenState extends State<MyAttendanceScreen> {
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -27,21 +42,33 @@ class MyAttendanceScreen extends StatelessWidget {
         stream: sl<AttendanceRepository>().streamForStudent(studentId),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return ErrorView(message: 'Could not load attendance: ${snapshot.error}');
+            return ErrorView(
+              message: 'Could not load attendance: ${snapshot.error}',
+              onRetry: () => setState(() {}),
+            );
           }
           if (!snapshot.hasData) {
             return const LoadingIndicator();
           }
-          final records = snapshot.data!;
-          if (records.isEmpty) {
+          final allRecords = snapshot.data!;
+          if (allRecords.isEmpty) {
             return const EmptyState(message: 'No attendance recorded yet.');
           }
 
-          final present = records
+          final present = allRecords
               .where((r) => r.status == AttendanceStatus.present || r.status == AttendanceStatus.late)
               .length;
-          final percentage = present / records.length;
+          final percentage = present / allRecords.length;
           final isLow = percentage < _lowAttendanceThreshold;
+
+          final records = _query.isEmpty
+              ? allRecords
+              : allRecords
+                  .where((r) => DateFormat('MMM d, yyyy')
+                      .format(r.date)
+                      .toLowerCase()
+                      .contains(_query.toLowerCase()))
+                  .toList();
 
           return Column(
             children: [
@@ -71,18 +98,32 @@ class MyAttendanceScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              Expanded(
-                child: ListView.separated(
-                  itemCount: records.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final record = records[index];
-                    return ListTile(
-                      title: Text(DateFormat('MMM d, yyyy').format(record.date)),
-                      trailing: Text(AttendanceStatus.label(record.status)),
-                    );
-                  },
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SearchField(
+                  controller: _searchController,
+                  hintText: 'Search by date',
+                  onChanged: (value) => setState(() => _query = value),
                 ),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: records.isEmpty
+                    ? const EmptyState(icon: Icons.search_off, message: 'No records match your search.')
+                    : RefreshIndicator(
+                        onRefresh: () async => setState(() {}),
+                        child: ListView.separated(
+                          itemCount: records.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          itemBuilder: (context, index) {
+                            final record = records[index];
+                            return ListTile(
+                              title: Text(DateFormat('MMM d, yyyy').format(record.date)),
+                              trailing: Text(AttendanceStatus.label(record.status)),
+                            );
+                          },
+                        ),
+                      ),
               ),
             ],
           );

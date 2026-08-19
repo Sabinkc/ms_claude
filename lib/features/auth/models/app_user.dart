@@ -27,6 +27,7 @@ class AppUser {
   bool get isStudent => role == AppRoles.student;
   bool get isTeacher => role == AppRoles.teacher;
   bool get isAdmin => role == AppRoles.admin;
+  bool get isStaff => role == AppRoles.staff;
   bool get isActive => status == AppUserStatus.active;
 
   factory AppUser.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {

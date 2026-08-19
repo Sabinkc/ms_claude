@@ -4,8 +4,11 @@ import '../../../core/constants/firestore_paths.dart';
 import '../models/batch.dart';
 
 abstract class BatchRepository {
-  Stream<List<Batch>> streamBatches();
-  Stream<List<Batch>> streamBatchesForTeacher(String teacherId);
+  /// [limit] bounds the initial page for the admin batch list; omit for
+  /// callers that need the full collection (dropdowns/pickers, dashboard
+  /// counts).
+  Stream<List<Batch>> streamBatches({int? limit});
+  Stream<List<Batch>> streamBatchesForTeacher(String teacherId, {int? limit});
   Future<Batch?> getBatch(String batchId);
 
   Future<void> createBatch({
@@ -19,6 +22,7 @@ abstract class BatchRepository {
     required String endTime,
     required String room,
     required int capacity,
+    required String shift,
   });
 
   Future<void> updateBatch(
@@ -31,6 +35,7 @@ abstract class BatchRepository {
     required String endTime,
     required String room,
     required int capacity,
+    required String shift,
   });
 
   Future<void> setBatchActive(String batchId, bool active);
@@ -46,19 +51,18 @@ class FirestoreBatchRepository implements BatchRepository {
       _firestore.collection(FirestorePaths.batches);
 
   @override
-  Stream<List<Batch>> streamBatches() {
-    return _collection.orderBy('name').snapshots().map(
-          (s) => s.docs.map(Batch.fromDoc).toList(),
-        );
+  Stream<List<Batch>> streamBatches({int? limit}) {
+    Query<Map<String, dynamic>> query = _collection.orderBy('name');
+    if (limit != null) query = query.limit(limit);
+    return query.snapshots().map((s) => s.docs.map(Batch.fromDoc).toList());
   }
 
   @override
-  Stream<List<Batch>> streamBatchesForTeacher(String teacherId) {
-    return _collection
-        .where('teacherId', isEqualTo: teacherId)
-        .orderBy('name')
-        .snapshots()
-        .map((s) => s.docs.map(Batch.fromDoc).toList());
+  Stream<List<Batch>> streamBatchesForTeacher(String teacherId, {int? limit}) {
+    Query<Map<String, dynamic>> query =
+        _collection.where('teacherId', isEqualTo: teacherId).orderBy('name');
+    if (limit != null) query = query.limit(limit);
+    return query.snapshots().map((s) => s.docs.map(Batch.fromDoc).toList());
   }
 
   @override
@@ -79,6 +83,7 @@ class FirestoreBatchRepository implements BatchRepository {
     required String endTime,
     required String room,
     required int capacity,
+    required String shift,
   }) {
     return _collection.add({
       'courseId': courseId,
@@ -91,6 +96,7 @@ class FirestoreBatchRepository implements BatchRepository {
       'endTime': endTime,
       'room': room,
       'capacity': capacity,
+      'shift': shift,
       'isActive': true,
       'createdAt': FieldValue.serverTimestamp(),
     });
@@ -107,6 +113,7 @@ class FirestoreBatchRepository implements BatchRepository {
     required String endTime,
     required String room,
     required int capacity,
+    required String shift,
   }) {
     return _collection.doc(batchId).update({
       'teacherId': teacherId,
@@ -117,6 +124,7 @@ class FirestoreBatchRepository implements BatchRepository {
       'endTime': endTime,
       'room': room,
       'capacity': capacity,
+      'shift': shift,
     });
   }
 

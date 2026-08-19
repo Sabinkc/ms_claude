@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../models/student_profile.dart';
 import '../../repository/people_repository.dart';
 
@@ -72,6 +74,15 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
 
     final repository = sl<PeopleRepository>();
     try {
+      final codeChanged =
+          !_isEditing || _studentCode.text.trim() != widget.existing!.studentCode;
+      if (codeChanged && await repository.studentCodeExists(_studentCode.text.trim())) {
+        setState(() {
+          _errorMessage = 'A student with this code already exists.';
+          _isSubmitting = false;
+        });
+        return;
+      }
       if (_isEditing) {
         await repository.updateStudentProfile(
           widget.existing!.uid,
@@ -113,6 +124,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const SectionHeader(label: 'Account'),
               AppTextField(
                 label: 'Full name',
                 controller: _name,
@@ -124,7 +136,7 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
                 controller: _email,
                 enabled: !_isEditing,
                 keyboardType: TextInputType.emailAddress,
-                validator: _required,
+                validator: Validators.email,
               ),
               if (!_isEditing) ...[
                 const SizedBox(height: 12),
@@ -132,14 +144,13 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
                   label: 'Initial password',
                   controller: _password,
                   obscureText: true,
-                  validator: (v) => (v == null || v.length < 6)
-                      ? 'At least 6 characters'
-                      : null,
+                  validator: (v) => Validators.minLength(v, 6, label: 'Password'),
                 ),
               ],
               const SizedBox(height: 12),
-              AppTextField(label: 'Phone', controller: _phone, validator: _required),
-              const SizedBox(height: 12),
+              AppTextField(label: 'Phone', controller: _phone, validator: Validators.phone),
+              const SizedBox(height: 28),
+              const SectionHeader(label: 'Student details'),
               AppTextField(
                 label: 'Student code / roll no.',
                 controller: _studentCode,
@@ -150,7 +161,11 @@ class _StudentFormScreenState extends State<StudentFormScreen> {
               const SizedBox(height: 12),
               AppTextField(label: 'Guardian name', controller: _guardianName),
               const SizedBox(height: 12),
-              AppTextField(label: 'Guardian phone', controller: _guardianPhone),
+              AppTextField(
+                label: 'Guardian phone',
+                controller: _guardianPhone,
+                validator: (v) => Validators.phone(v, required: false),
+              ),
               if (_errorMessage != null) ...[
                 const SizedBox(height: 12),
                 Text(_errorMessage!, style: TextStyle(color: Theme.of(context).colorScheme.error)),

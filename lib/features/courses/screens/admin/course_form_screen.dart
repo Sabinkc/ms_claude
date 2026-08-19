@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../models/course.dart';
 import '../../repository/course_repository.dart';
 
@@ -58,6 +60,17 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
 
     final repository = sl<CourseRepository>();
     try {
+      final nameExists = await repository.courseNameExists(
+        _name.text.trim(),
+        excludingId: _isEditing ? widget.existing!.id : null,
+      );
+      if (nameExists) {
+        setState(() {
+          _errorMessage = 'A course with this name already exists.';
+          _isSubmitting = false;
+        });
+        return;
+      }
       if (_isEditing) {
         await repository.updateCourse(
           widget.existing!.id,
@@ -95,6 +108,7 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const SectionHeader(label: 'Details'),
               AppTextField(label: 'Course name', controller: _name, validator: _required),
               const SizedBox(height: 12),
               AppTextField(label: 'Description', controller: _description),
@@ -103,14 +117,15 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
                 label: 'Duration (weeks)',
                 controller: _durationWeeks,
                 keyboardType: TextInputType.number,
-                validator: _requiredNumber,
+                validator: (v) => Validators.positiveInt(v, label: 'Duration'),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 28),
+              const SectionHeader(label: 'Pricing'),
               AppTextField(
                 label: 'Fee amount',
                 controller: _feeAmount,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                validator: _requiredNumber,
+                validator: (v) => Validators.positiveNumber(v, label: 'Fee amount'),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
@@ -140,10 +155,4 @@ class _CourseFormScreenState extends State<CourseFormScreen> {
 
   String? _required(String? value) =>
       (value == null || value.trim().isEmpty) ? 'Required' : null;
-
-  String? _requiredNumber(String? value) {
-    if (value == null || value.trim().isEmpty) return 'Required';
-    if (num.tryParse(value.trim()) == null) return 'Enter a valid number';
-    return null;
-  }
 }

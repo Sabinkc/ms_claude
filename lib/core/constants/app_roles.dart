@@ -3,6 +3,7 @@ abstract final class AppRoles {
   static const String student = 'student';
   static const String teacher = 'teacher';
   static const String admin = 'admin';
+  static const String staff = 'staff';
 }
 
 /// Matches the `status` string stored on `users/{uid}`.

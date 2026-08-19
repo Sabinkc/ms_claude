@@ -5,15 +5,23 @@ import '../../../core/constants/app_roles.dart';
 import '../../../core/constants/firestore_paths.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/services/secondary_auth_service.dart';
+import '../models/staff_profile.dart';
 import '../models/student_profile.dart';
 import '../models/teacher_profile.dart';
 
 abstract class PeopleRepository {
-  Stream<List<StudentProfile>> streamStudents();
-  Stream<List<TeacherProfile>> streamTeachers();
+  /// [limit] bounds the initial page for list screens; omit for callers
+  /// that need the full collection (dashboard counts, roster pickers).
+  Stream<List<StudentProfile>> streamStudents({int? limit});
+  Stream<List<TeacherProfile>> streamTeachers({int? limit});
+  Stream<List<StaffProfile>> streamStaff({int? limit});
+  Future<bool> studentCodeExists(String studentCode);
+  Future<bool> employeeCodeExists(String employeeCode);
+  Future<bool> staffCodeExists(String staffCode);
   Stream<List<StudentProfile>> streamBatchRoster(String batchId);
   Stream<StudentProfile?> streamStudent(String uid);
   Stream<TeacherProfile?> streamTeacher(String uid);
+  Stream<StaffProfile?> streamStaffMember(String uid);
 
   Future<void> createStudent({
     required String name,
@@ -38,6 +46,16 @@ abstract class PeopleRepository {
     DateTime? joiningDate,
   });
 
+  Future<void> createStaff({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+    required String staffCode,
+    required String designation,
+    DateTime? joiningDate,
+  });
+
   Future<void> updateStudentProfile(
     String uid, {
     required String name,
@@ -57,8 +75,17 @@ abstract class PeopleRepository {
     required String specialization,
   });
 
+  Future<void> updateStaffProfile(
+    String uid, {
+    required String name,
+    required String phone,
+    required String staffCode,
+    required String designation,
+  });
+
   Future<void> setStudentActive(String uid, bool active);
   Future<void> setTeacherActive(String uid, bool active);
+  Future<void> setStaffActive(String uid, bool active);
 
   Future<void> assignStudentToBatch(String studentUid, String batchId);
   Future<void> removeStudentFromBatch(String studentUid, String batchId);
@@ -80,21 +107,27 @@ class FirestorePeopleRepository implements PeopleRepository {
   final SecondaryAuthService _secondaryAuthService;
 
   @override
-  Stream<List<StudentProfile>> streamStudents() {
-    return _firestore
-        .collection(FirestorePaths.students)
-        .orderBy('name')
-        .snapshots()
-        .map((s) => s.docs.map(StudentProfile.fromDoc).toList());
+  Stream<List<StudentProfile>> streamStudents({int? limit}) {
+    Query<Map<String, dynamic>> query =
+        _firestore.collection(FirestorePaths.students).orderBy('name');
+    if (limit != null) query = query.limit(limit);
+    return query.snapshots().map((s) => s.docs.map(StudentProfile.fromDoc).toList());
   }
 
   @override
-  Stream<List<TeacherProfile>> streamTeachers() {
-    return _firestore
-        .collection(FirestorePaths.teachers)
-        .orderBy('name')
-        .snapshots()
-        .map((s) => s.docs.map(TeacherProfile.fromDoc).toList());
+  Stream<List<TeacherProfile>> streamTeachers({int? limit}) {
+    Query<Map<String, dynamic>> query =
+        _firestore.collection(FirestorePaths.teachers).orderBy('name');
+    if (limit != null) query = query.limit(limit);
+    return query.snapshots().map((s) => s.docs.map(TeacherProfile.fromDoc).toList());
+  }
+
+  @override
+  Stream<List<StaffProfile>> streamStaff({int? limit}) {
+    Query<Map<String, dynamic>> query =
+        _firestore.collection(FirestorePaths.staff).orderBy('name');
+    if (limit != null) query = query.limit(limit);
+    return query.snapshots().map((s) => s.docs.map(StaffProfile.fromDoc).toList());
   }
 
   @override
@@ -123,6 +156,45 @@ class FirestorePeopleRepository implements PeopleRepository {
         .doc(uid)
         .snapshots()
         .map((doc) => doc.exists ? TeacherProfile.fromDoc(doc) : null);
+  }
+
+  @override
+  Stream<StaffProfile?> streamStaffMember(String uid) {
+    return _firestore
+        .collection(FirestorePaths.staff)
+        .doc(uid)
+        .snapshots()
+        .map((doc) => doc.exists ? StaffProfile.fromDoc(doc) : null);
+  }
+
+  @override
+  Future<bool> studentCodeExists(String studentCode) async {
+    final result = await _firestore
+        .collection(FirestorePaths.students)
+        .where('studentCode', isEqualTo: studentCode)
+        .limit(1)
+        .get();
+    return result.docs.isNotEmpty;
+  }
+
+  @override
+  Future<bool> employeeCodeExists(String employeeCode) async {
+    final result = await _firestore
+        .collection(FirestorePaths.teachers)
+        .where('employeeCode', isEqualTo: employeeCode)
+        .limit(1)
+        .get();
+    return result.docs.isNotEmpty;
+  }
+
+  @override
+  Future<bool> staffCodeExists(String staffCode) async {
+    final result = await _firestore
+        .collection(FirestorePaths.staff)
+        .where('staffCode', isEqualTo: staffCode)
+        .limit(1)
+        .get();
+    return result.docs.isNotEmpty;
   }
 
   @override
@@ -219,6 +291,48 @@ class FirestorePeopleRepository implements PeopleRepository {
   }
 
   @override
+  Future<void> createStaff({
+    required String name,
+    required String email,
+    required String phone,
+    required String password,
+    required String staffCode,
+    required String designation,
+    DateTime? joiningDate,
+  }) async {
+    final uid = await _secondaryAuthService.createUser(
+      email: email,
+      password: password,
+    );
+
+    final batch = _firestore.batch();
+    final now = FieldValue.serverTimestamp();
+
+    batch.set(_firestore.collection(FirestorePaths.users).doc(uid), {
+      'name': name,
+      'email': email,
+      'phone': phone,
+      'role': AppRoles.staff,
+      'status': AppUserStatus.active,
+      'photoUrl': null,
+      'createdAt': now,
+      'updatedAt': now,
+    });
+
+    batch.set(_firestore.collection(FirestorePaths.staff).doc(uid), {
+      'name': name,
+      'email': email,
+      'phone': phone,
+      'status': AppUserStatus.active,
+      'staffCode': staffCode,
+      'designation': designation,
+      'joiningDate': joiningDate != null ? Timestamp.fromDate(joiningDate) : now,
+    });
+
+    await batch.commit();
+  }
+
+  @override
   Future<void> updateStudentProfile(
     String uid, {
     required String name,
@@ -269,6 +383,28 @@ class FirestorePeopleRepository implements PeopleRepository {
   }
 
   @override
+  Future<void> updateStaffProfile(
+    String uid, {
+    required String name,
+    required String phone,
+    required String staffCode,
+    required String designation,
+  }) async {
+    final batch = _firestore.batch();
+    batch.update(_firestore.collection(FirestorePaths.staff).doc(uid), {
+      'name': name,
+      'phone': phone,
+      'staffCode': staffCode,
+      'designation': designation,
+    });
+    batch.update(_firestore.collection(FirestorePaths.users).doc(uid), {
+      'name': name,
+      'phone': phone,
+    });
+    await batch.commit();
+  }
+
+  @override
   Future<void> setStudentActive(String uid, bool active) async {
     final status = active ? AppUserStatus.active : AppUserStatus.inactive;
     final batch = _firestore.batch();
@@ -289,6 +425,19 @@ class FirestorePeopleRepository implements PeopleRepository {
       'status': status,
     });
     batch.update(_firestore.collection(FirestorePaths.teachers).doc(uid), {
+      'status': status,
+    });
+    await batch.commit();
+  }
+
+  @override
+  Future<void> setStaffActive(String uid, bool active) async {
+    final status = active ? AppUserStatus.active : AppUserStatus.inactive;
+    final batch = _firestore.batch();
+    batch.update(_firestore.collection(FirestorePaths.users).doc(uid), {
+      'status': status,
+    });
+    batch.update(_firestore.collection(FirestorePaths.staff).doc(uid), {
       'status': status,
     });
     await batch.commit();

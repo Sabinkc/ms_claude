@@ -13,6 +13,7 @@ class TeacherProfile {
     required this.qualification,
     required this.specialization,
     required this.joiningDate,
+    this.photoUrl,
   });
 
   final String uid;
@@ -24,6 +25,7 @@ class TeacherProfile {
   final String qualification;
   final String specialization;
   final DateTime? joiningDate;
+  final String? photoUrl;
 
   factory TeacherProfile.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data()!;
@@ -37,6 +39,7 @@ class TeacherProfile {
       qualification: data['qualification'] as String? ?? '',
       specialization: data['specialization'] as String? ?? '',
       joiningDate: (data['joiningDate'] as Timestamp?)?.toDate(),
+      photoUrl: data['photoUrl'] as String?,
     );
   }
 }

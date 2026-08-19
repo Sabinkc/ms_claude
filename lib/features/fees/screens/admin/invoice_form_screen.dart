@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../../people/models/student_profile.dart';
 import '../../../people/repository/people_repository.dart';
 import '../../repository/fee_repository.dart';
@@ -20,6 +22,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
   final _amount = TextEditingController();
   final _description = TextEditingController();
   StudentProfile? _selectedStudent;
+  String? _selectedStudentId;
   DateTime? _dueDate;
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -70,12 +73,6 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
     }
   }
 
-  String? _requiredNumber(String? value) {
-    if (value == null || value.trim().isEmpty) return 'Required';
-    if (num.tryParse(value.trim()) == null) return 'Enter a valid number';
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -87,17 +84,25 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const SectionHeader(label: 'Invoice'),
               StreamBuilder<List<StudentProfile>>(
                 stream: sl<PeopleRepository>().streamStudents(),
                 builder: (context, snapshot) {
                   final students = snapshot.data ?? const <StudentProfile>[];
-                  return DropdownButtonFormField<StudentProfile>(
-                    initialValue: _selectedStudent,
+                  final studentIds = students.map((s) => s.uid).toSet();
+                  final currentValue = studentIds.contains(_selectedStudentId) ? _selectedStudentId : null;
+                  return DropdownButtonFormField<String>(
+                    initialValue: currentValue,
                     decoration: const InputDecoration(labelText: 'Student', border: OutlineInputBorder()),
                     items: students
-                        .map((s) => DropdownMenuItem(value: s, child: Text('${s.name} (${s.studentCode})')))
+                        .map((s) => DropdownMenuItem(value: s.uid, child: Text('${s.name} (${s.studentCode})')))
                         .toList(),
-                    onChanged: (value) => setState(() => _selectedStudent = value),
+                    onChanged: (uid) {
+                      setState(() {
+                        _selectedStudentId = uid;
+                        _selectedStudent = uid == null ? null : students.firstWhere((s) => s.uid == uid);
+                      });
+                    },
                   );
                 },
               ),
@@ -106,7 +111,7 @@ class _InvoiceFormScreenState extends State<InvoiceFormScreen> {
                 label: 'Amount',
                 controller: _amount,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                validator: _requiredNumber,
+                validator: (v) => Validators.positiveNumber(v, label: 'Amount'),
               ),
               const SizedBox(height: 12),
               AppTextField(

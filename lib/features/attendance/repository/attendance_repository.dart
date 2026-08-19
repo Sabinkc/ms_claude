@@ -4,8 +4,14 @@ import '../../../core/constants/firestore_paths.dart';
 import '../models/attendance_record.dart';
 
 abstract class AttendanceRepository {
+  /// Unlimited - the student's overall attendance % is computed from this
+  /// stream, so it must always reflect the full history, not a page of it.
   Stream<List<AttendanceRecord>> streamForStudent(String studentId);
-  Stream<List<AttendanceRecord>> streamForBatch(String batchId);
+
+  /// [limit] bounds the initial page for the batch history screen. Safe to
+  /// paginate (unlike streamForStudent) since that screen only ever shows
+  /// per-day present-counts, not a running total across all loaded records.
+  Stream<List<AttendanceRecord>> streamForBatch(String batchId, {int? limit});
 
   /// One doc per student for [date], keyed deterministically so re-marking
   /// the same day updates rather than duplicates.
@@ -46,12 +52,12 @@ class FirestoreAttendanceRepository implements AttendanceRepository {
   }
 
   @override
-  Stream<List<AttendanceRecord>> streamForBatch(String batchId) {
-    return _collection
+  Stream<List<AttendanceRecord>> streamForBatch(String batchId, {int? limit}) {
+    Query<Map<String, dynamic>> query = _collection
         .where('batchId', isEqualTo: batchId)
-        .orderBy('date', descending: true)
-        .snapshots()
-        .map((s) => s.docs.map(AttendanceRecord.fromDoc).toList());
+        .orderBy('date', descending: true);
+    if (limit != null) query = query.limit(limit);
+    return query.snapshots().map((s) => s.docs.map(AttendanceRecord.fromDoc).toList());
   }
 
   @override

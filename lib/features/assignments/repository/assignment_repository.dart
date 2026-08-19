@@ -5,8 +5,8 @@ import '../models/assignment.dart';
 import '../models/submission.dart';
 
 abstract class AssignmentRepository {
-  Stream<List<Assignment>> streamForBatches(List<String> batchIds);
-  Stream<List<Assignment>> streamForTeacher(String teacherId);
+  Stream<List<Assignment>> streamForBatches(List<String> batchIds, {int? limit});
+  Stream<List<Assignment>> streamForTeacher(String teacherId, {int? limit});
 
   Future<void> createAssignment({
     required String batchId,
@@ -16,6 +16,8 @@ abstract class AssignmentRepository {
     required String title,
     required String description,
     required DateTime dueDate,
+    String? attachmentUrl,
+    String? attachmentType,
   });
 
   Stream<List<Submission>> streamSubmissions(String assignmentId);
@@ -30,6 +32,8 @@ abstract class AssignmentRepository {
     required String studentId,
     required String studentName,
     required String content,
+    String? attachmentUrl,
+    String? attachmentType,
   });
 
   Future<void> gradeSubmission({
@@ -53,26 +57,24 @@ class FirestoreAssignmentRepository implements AssignmentRepository {
       _collection.doc(assignmentId).collection(FirestorePaths.submissions);
 
   @override
-  Stream<List<Assignment>> streamForBatches(List<String> batchIds) {
+  Stream<List<Assignment>> streamForBatches(List<String> batchIds, {int? limit}) {
     if (batchIds.isEmpty) {
       return Stream.value(const []);
     }
     // whereIn caps at 30 values - fine at this project's scale, see the
     // identical note in MaterialRepository.streamForBatches.
-    return _collection
-        .where('batchId', whereIn: batchIds)
-        .orderBy('dueDate')
-        .snapshots()
-        .map((s) => s.docs.map(Assignment.fromDoc).toList());
+    Query<Map<String, dynamic>> query =
+        _collection.where('batchId', whereIn: batchIds).orderBy('dueDate');
+    if (limit != null) query = query.limit(limit);
+    return query.snapshots().map((s) => s.docs.map(Assignment.fromDoc).toList());
   }
 
   @override
-  Stream<List<Assignment>> streamForTeacher(String teacherId) {
-    return _collection
-        .where('teacherId', isEqualTo: teacherId)
-        .orderBy('dueDate')
-        .snapshots()
-        .map((s) => s.docs.map(Assignment.fromDoc).toList());
+  Stream<List<Assignment>> streamForTeacher(String teacherId, {int? limit}) {
+    Query<Map<String, dynamic>> query =
+        _collection.where('teacherId', isEqualTo: teacherId).orderBy('dueDate');
+    if (limit != null) query = query.limit(limit);
+    return query.snapshots().map((s) => s.docs.map(Assignment.fromDoc).toList());
   }
 
   @override
@@ -84,6 +86,8 @@ class FirestoreAssignmentRepository implements AssignmentRepository {
     required String title,
     required String description,
     required DateTime dueDate,
+    String? attachmentUrl,
+    String? attachmentType,
   }) {
     return _collection.add({
       'batchId': batchId,
@@ -94,6 +98,8 @@ class FirestoreAssignmentRepository implements AssignmentRepository {
       'description': description,
       'dueDate': Timestamp.fromDate(dueDate),
       'createdAt': FieldValue.serverTimestamp(),
+      'attachmentUrl': attachmentUrl,
+      'attachmentType': attachmentType,
     });
   }
 
@@ -118,12 +124,18 @@ class FirestoreAssignmentRepository implements AssignmentRepository {
     required String studentId,
     required String studentName,
     required String content,
+    String? attachmentUrl,
+    String? attachmentType,
   }) {
+    // Only overwrite the attachment fields when a new file was actually
+    // picked - a text-only resubmit shouldn't wipe out a prior attachment.
     return _submissionsOf(assignmentId).doc(studentId).set({
       'studentName': studentName,
       'content': content,
       'submittedAt': FieldValue.serverTimestamp(),
       'status': SubmissionStatus.submitted,
+      'attachmentUrl': ?attachmentUrl,
+      'attachmentType': ?attachmentType,
     }, SetOptions(merge: true));
   }
 

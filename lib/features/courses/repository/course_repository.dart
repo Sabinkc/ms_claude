@@ -4,8 +4,11 @@ import '../../../core/constants/firestore_paths.dart';
 import '../models/course.dart';
 
 abstract class CourseRepository {
-  Stream<List<Course>> streamCourses();
+  /// [limit] bounds the initial page for the admin course list; omit for
+  /// callers that need the full collection (batch-form dropdown).
+  Stream<List<Course>> streamCourses({int? limit});
   Future<Course?> getCourse(String courseId);
+  Future<bool> courseNameExists(String name, {String? excludingId});
 
   Future<void> createCourse({
     required String name,
@@ -37,16 +40,23 @@ class FirestoreCourseRepository implements CourseRepository {
       _firestore.collection(FirestorePaths.courses);
 
   @override
-  Stream<List<Course>> streamCourses() {
-    return _collection.orderBy('name').snapshots().map(
-          (s) => s.docs.map(Course.fromDoc).toList(),
-        );
+  Stream<List<Course>> streamCourses({int? limit}) {
+    Query<Map<String, dynamic>> query = _collection.orderBy('name');
+    if (limit != null) query = query.limit(limit);
+    return query.snapshots().map((s) => s.docs.map(Course.fromDoc).toList());
   }
 
   @override
   Future<Course?> getCourse(String courseId) async {
     final doc = await _collection.doc(courseId).get();
     return doc.exists ? Course.fromDoc(doc) : null;
+  }
+
+  @override
+  Future<bool> courseNameExists(String name, {String? excludingId}) async {
+    final result =
+        await _collection.where('name', isEqualTo: name).limit(2).get();
+    return result.docs.any((doc) => doc.id != excludingId);
   }
 
   @override

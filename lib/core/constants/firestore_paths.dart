@@ -3,6 +3,7 @@ abstract final class FirestorePaths {
   static const String users = 'users';
   static const String students = 'students';
   static const String teachers = 'teachers';
+  static const String staff = 'staff';
   static const String courses = 'courses';
   static const String batches = 'batches';
   static const String attendanceRecords = 'attendanceRecords';
@@ -12,4 +13,8 @@ abstract final class FirestorePaths {
   static const String feeInvoices = 'feeInvoices';
   static const String transactions = 'transactions';
   static const String notices = 'notices';
+  static const String liveClasses = 'liveClasses';
+  static const String classUpdates = 'classUpdates';
+  static const String salaryPayments = 'salaryPayments';
+  static const String expenses = 'expenses';
 }

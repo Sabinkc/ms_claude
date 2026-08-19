@@ -7,6 +7,8 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/loading_indicator.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/section_header.dart';
+import '../../../core/widgets/status_chip.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../models/fee_invoice.dart';
 import '../models/fee_transaction.dart';
@@ -93,7 +95,20 @@ class InvoiceDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(invoice.studentName, style: Theme.of(context).textTheme.titleMedium),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(invoice.studentName, style: Theme.of(context).textTheme.titleMedium),
+                      ),
+                      StatusChip(
+                        label: invoice.isPaid ? 'Paid' : (invoice.isOverdue ? 'Overdue' : 'Due'),
+                        tone: invoice.isPaid
+                            ? StatusTone.positive
+                            : (invoice.isOverdue ? StatusTone.negative : StatusTone.warning),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     '₹${invoice.amount.toStringAsFixed(0)}',
@@ -101,10 +116,7 @@ class InvoiceDetailScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    invoice.isPaid
-                        ? 'Paid'
-                        : 'Due ${DateFormat('MMM d, yyyy').format(invoice.dueDate)}'
-                            '${invoice.isOverdue ? ' • Overdue' : ''}',
+                    invoice.isPaid ? 'Paid' : 'Due ${DateFormat('MMM d, yyyy').format(invoice.dueDate)}',
                   ),
                 ],
               ),
@@ -120,10 +132,7 @@ class InvoiceDetailScreen extends StatelessWidget {
             ),
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 24, 16, 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text('Payment history', style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
+            child: SectionHeader(label: 'Payment history'),
           ),
           Expanded(
             child: StreamBuilder<List<FeeTransaction>>(

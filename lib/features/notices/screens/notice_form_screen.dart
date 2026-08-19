@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/di/injection_container.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/section_header.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../batches/models/batch.dart';
 import '../../batches/repository/batch_repository.dart';
@@ -23,6 +25,7 @@ class _NoticeFormScreenState extends State<NoticeFormScreen> {
   final _body = TextEditingController();
   String _audience = NoticeAudience.all;
   Batch? _selectedBatch;
+  String? _selectedBatchId;
   bool _isSubmitting = false;
   String? _errorMessage;
 
@@ -81,18 +84,20 @@ class _NoticeFormScreenState extends State<NoticeFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const SectionHeader(label: 'Notice'),
               AppTextField(
                 label: 'Title',
                 controller: _title,
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                validator: Validators.required,
               ),
               const SizedBox(height: 12),
               AppTextField(
                 label: 'Message',
                 controller: _body,
-                validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                validator: Validators.required,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 28),
+              const SectionHeader(label: 'Audience'),
               DropdownButtonFormField<String>(
                 initialValue: _audience,
                 decoration: const InputDecoration(labelText: 'Audience', border: OutlineInputBorder()),
@@ -104,6 +109,7 @@ class _NoticeFormScreenState extends State<NoticeFormScreen> {
                 onChanged: (value) => setState(() {
                   _audience = value ?? _audience;
                   _selectedBatch = null;
+                  _selectedBatchId = null;
                 }),
               ),
               if (_audience == NoticeAudience.batch) ...[
@@ -112,13 +118,20 @@ class _NoticeFormScreenState extends State<NoticeFormScreen> {
                   stream: batchStream,
                   builder: (context, snapshot) {
                     final batches = snapshot.data ?? const <Batch>[];
-                    return DropdownButtonFormField<Batch>(
-                      initialValue: _selectedBatch,
+                    final batchIds = batches.map((b) => b.id).toSet();
+                    final currentValue = batchIds.contains(_selectedBatchId) ? _selectedBatchId : null;
+                    return DropdownButtonFormField<String>(
+                      initialValue: currentValue,
                       decoration: const InputDecoration(labelText: 'Batch', border: OutlineInputBorder()),
                       items: batches
-                          .map((b) => DropdownMenuItem(value: b, child: Text(b.name)))
+                          .map((b) => DropdownMenuItem(value: b.id, child: Text(b.name)))
                           .toList(),
-                      onChanged: (value) => setState(() => _selectedBatch = value),
+                      onChanged: (id) {
+                        setState(() {
+                          _selectedBatchId = id;
+                          _selectedBatch = id == null ? null : batches.firstWhere((b) => b.id == id);
+                        });
+                      },
                     );
                   },
                 ),

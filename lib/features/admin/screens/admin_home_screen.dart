@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/di/injection_container.dart';
+import '../../../core/widgets/home_greeting.dart';
+import '../../../core/widgets/nav_tile.dart';
 import '../../../core/widgets/role_scaffold.dart';
+import '../../../core/widgets/section_header.dart';
+import '../../attendance/screens/admin/admin_attendance_screen.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../batches/models/batch.dart';
 import '../../batches/repository/batch_repository.dart';
 import '../../batches/screens/admin/batch_list_screen.dart';
 import '../../courses/screens/admin/course_list_screen.dart';
+import '../../expenses/screens/admin/expense_list_screen.dart';
 import '../../fees/models/fee_invoice.dart';
 import '../../fees/repository/fee_repository.dart';
 import '../../fees/screens/admin/fee_list_screen.dart';
@@ -13,59 +20,90 @@ import '../../notices/screens/notice_feed_screen.dart';
 import '../../people/models/student_profile.dart';
 import '../../people/models/teacher_profile.dart';
 import '../../people/repository/people_repository.dart';
+import '../../people/screens/admin/staff_list_screen.dart';
 import '../../people/screens/admin/student_list_screen.dart';
 import '../../people/screens/admin/teacher_list_screen.dart';
+import '../../profile/screens/profile_screen.dart';
+import '../../reports/screens/admin/reports_screen.dart';
+import '../../salary/screens/admin/salary_list_screen.dart';
 
 class AdminHomeScreen extends StatelessWidget {
   const AdminHomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final name = context.watch<AuthProvider>().appUser?.name ?? '';
+
     return RoleScaffold(
       title: 'Admin Dashboard',
-      body: Column(
-        children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: _DashboardCounts(),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.account_circle_outlined),
+          tooltip: 'My Profile',
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ProfileScreen()),
           ),
-          Expanded(
-            child: GridView.count(
-              padding: const EdgeInsets.all(16),
+        ),
+      ],
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: HomeGreeting(name: name, subtitle: 'Here\'s what\'s happening at your institute'),
+          ),
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: _DashboardCounts(),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+            sliver: const SliverToBoxAdapter(child: SectionHeader(label: 'Manage')),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            sliver: SliverGrid.count(
               crossAxisCount: 2,
               mainAxisSpacing: 16,
               crossAxisSpacing: 16,
               childAspectRatio: 1.1,
               children: [
-                _AdminTile(
+                NavTile(
                   icon: Icons.school_outlined,
                   label: 'Students',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const StudentListScreen()),
                   ),
                 ),
-                _AdminTile(
+                NavTile(
                   icon: Icons.person_outline,
                   label: 'Teachers',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const TeacherListScreen()),
                   ),
                 ),
-                _AdminTile(
+                NavTile(
+                  icon: Icons.badge_outlined,
+                  label: 'Staff',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const StaffListScreen()),
+                  ),
+                ),
+                NavTile(
                   icon: Icons.menu_book_outlined,
                   label: 'Courses',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const CourseListScreen()),
                   ),
                 ),
-                _AdminTile(
+                NavTile(
                   icon: Icons.groups_outlined,
                   label: 'Batches',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const BatchListScreen()),
                   ),
                 ),
-                _AdminTile(
+                NavTile(
                   icon: Icons.campaign_outlined,
                   label: 'Notices',
                   onTap: () => Navigator.of(context).push(
@@ -74,11 +112,39 @@ class AdminHomeScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                _AdminTile(
+                NavTile(
                   icon: Icons.receipt_long_outlined,
                   label: 'Fees',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const FeeListScreen()),
+                  ),
+                ),
+                NavTile(
+                  icon: Icons.checklist,
+                  label: 'Attendance',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const AdminAttendanceScreen()),
+                  ),
+                ),
+                NavTile(
+                  icon: Icons.payments_outlined,
+                  label: 'Salary',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SalaryListScreen()),
+                  ),
+                ),
+                NavTile(
+                  icon: Icons.receipt_outlined,
+                  label: 'Expenses',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ExpenseListScreen()),
+                  ),
+                ),
+                NavTile(
+                  icon: Icons.bar_chart_outlined,
+                  label: 'Reports',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ReportsScreen()),
                   ),
                 ),
               ],
@@ -134,13 +200,17 @@ class _DashboardCounts extends StatelessWidget {
         StreamBuilder<List<FeeInvoice>>(
           stream: sl<FeeRepository>().streamAll(),
           builder: (context, snapshot) {
-            final due = snapshot.data
-                ?.where((i) => !i.isPaid)
-                .fold<double>(0, (sum, i) => sum + i.amount);
+            final unpaid = snapshot.data?.where((i) => !i.isPaid).toList();
+            final due = unpaid?.fold<double>(0, (sum, i) => sum + i.amount);
+            final overdueCount = unpaid?.where((i) => i.isOverdue).length ?? 0;
             return _CountCard(
               icon: Icons.receipt_long_outlined,
               label: 'Fees Due',
               value: due == null ? null : '₹${due.toStringAsFixed(0)}',
+              alertText: overdueCount > 0 ? '$overdueCount overdue' : null,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const FeeListScreen()),
+              ),
             );
           },
         ),
@@ -150,62 +220,63 @@ class _DashboardCounts extends StatelessWidget {
 }
 
 class _CountCard extends StatelessWidget {
-  const _CountCard({required this.icon, required this.label, this.value});
+  const _CountCard({
+    required this.icon,
+    required this.label,
+    this.value,
+    this.alertText,
+    this.onTap,
+  });
 
   final IconData icon;
   final String label;
   final String? value;
+  final String? alertText;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Icon(icon, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    value ?? '—',
-                    style: Theme.of(context).textTheme.titleLarge,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(label, style: Theme.of(context).textTheme.bodySmall),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AdminTile extends StatelessWidget {
-  const _AdminTile({required this.icon, required this.label, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Card(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 40, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: 12),
-            Text(label, style: Theme.of(context).textTheme.titleMedium),
-          ],
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(color: colorScheme.primaryContainer, shape: BoxShape.circle),
+                child: Icon(icon, size: 20, color: colorScheme.onPrimaryContainer),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      value ?? '—',
+                      style: Theme.of(context).textTheme.titleLarge,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(label, style: Theme.of(context).textTheme.bodySmall),
+                    if (alertText != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        alertText!,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: colorScheme.error, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

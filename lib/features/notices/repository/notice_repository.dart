@@ -7,7 +7,10 @@ abstract class NoticeRepository {
   /// All notices, newest first. Audience filtering (does this notice apply
   /// to *this* viewer) happens client-side via [Notice.isVisibleForBatches] -
   /// a deliberate simplification for the 3-day build's notice volume.
-  Stream<List<Notice>> streamAll();
+  /// [limit] applies before that client-side filter, so a scoped viewer
+  /// (student/teacher) may need to tap "Load more" a few times before older
+  /// relevant notices appear if they're sparse relative to the global feed.
+  Stream<List<Notice>> streamAll({int? limit});
 
   Future<void> createNotice({
     required String title,
@@ -33,11 +36,10 @@ class FirestoreNoticeRepository implements NoticeRepository {
       _firestore.collection(FirestorePaths.notices);
 
   @override
-  Stream<List<Notice>> streamAll() {
-    return _collection
-        .orderBy('createdAt', descending: true)
-        .snapshots()
-        .map((s) => s.docs.map(Notice.fromDoc).toList());
+  Stream<List<Notice>> streamAll({int? limit}) {
+    Query<Map<String, dynamic>> query = _collection.orderBy('createdAt', descending: true);
+    if (limit != null) query = query.limit(limit);
+    return query.snapshots().map((s) => s.docs.map(Notice.fromDoc).toList());
   }
 
   @override

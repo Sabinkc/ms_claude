@@ -22,7 +22,8 @@ class StudentAssignmentsScreen extends StatelessWidget {
         if (!snapshot.hasData) return const LoadingIndicator();
         final batchIds = snapshot.data?.batchIds ?? const <String>[];
         return AssignmentListScreen(
-          assignmentsStream: sl<AssignmentRepository>().streamForBatches(batchIds),
+          assignmentsStreamBuilder: ({limit}) =>
+              sl<AssignmentRepository>().streamForBatches(batchIds, limit: limit),
           onTapAssignment: (assignment) => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => SubmitAssignmentScreen(assignment: assignment)),
           ),

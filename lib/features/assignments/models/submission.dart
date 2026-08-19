@@ -17,6 +17,8 @@ class Submission {
     this.grade,
     this.feedback,
     this.gradedAt,
+    this.attachmentUrl,
+    this.attachmentType,
   });
 
   final String studentId;
@@ -27,6 +29,10 @@ class Submission {
   final String? grade;
   final String? feedback;
   final DateTime? gradedAt;
+  final String? attachmentUrl;
+  final String? attachmentType;
+
+  bool get hasAttachment => attachmentUrl != null;
 
   factory Submission.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data()!;
@@ -39,6 +45,8 @@ class Submission {
       grade: data['grade'] as String?,
       feedback: data['feedback'] as String?,
       gradedAt: (data['gradedAt'] as Timestamp?)?.toDate(),
+      attachmentUrl: data['attachmentUrl'] as String?,
+      attachmentType: data['attachmentType'] as String?,
     );
   }
 }

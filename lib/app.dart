@@ -22,6 +22,8 @@ class InstituteManagementApp extends StatelessWidget {
         title: 'Institute Management',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
+        darkTheme: AppTheme.dark,
+        themeMode: ThemeMode.system,
         home: const AuthGate(),
       ),
     );

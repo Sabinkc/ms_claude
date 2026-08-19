@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../../core/widgets/section_header.dart';
 import '../../models/teacher_profile.dart';
 import '../../repository/people_repository.dart';
 
@@ -65,6 +67,15 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
 
     final repository = sl<PeopleRepository>();
     try {
+      final codeChanged =
+          !_isEditing || _employeeCode.text.trim() != widget.existing!.employeeCode;
+      if (codeChanged && await repository.employeeCodeExists(_employeeCode.text.trim())) {
+        setState(() {
+          _errorMessage = 'A teacher with this employee code already exists.';
+          _isSubmitting = false;
+        });
+        return;
+      }
       if (_isEditing) {
         await repository.updateTeacherProfile(
           widget.existing!.uid,
@@ -104,6 +115,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const SectionHeader(label: 'Account'),
               AppTextField(label: 'Full name', controller: _name, validator: _required),
               const SizedBox(height: 12),
               AppTextField(
@@ -111,7 +123,7 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
                 controller: _email,
                 enabled: !_isEditing,
                 keyboardType: TextInputType.emailAddress,
-                validator: _required,
+                validator: Validators.email,
               ),
               if (!_isEditing) ...[
                 const SizedBox(height: 12),
@@ -119,14 +131,13 @@ class _TeacherFormScreenState extends State<TeacherFormScreen> {
                   label: 'Initial password',
                   controller: _password,
                   obscureText: true,
-                  validator: (v) => (v == null || v.length < 6)
-                      ? 'At least 6 characters'
-                      : null,
+                  validator: (v) => Validators.minLength(v, 6, label: 'Password'),
                 ),
               ],
               const SizedBox(height: 12),
-              AppTextField(label: 'Phone', controller: _phone, validator: _required),
-              const SizedBox(height: 12),
+              AppTextField(label: 'Phone', controller: _phone, validator: Validators.phone),
+              const SizedBox(height: 28),
+              const SectionHeader(label: 'Professional details'),
               AppTextField(
                 label: 'Employee code',
                 controller: _employeeCode,

@@ -32,6 +32,10 @@ service cloud.firestore {
       return isActive() && userData().role == 'student';
     }
 
+    function isStaff() {
+      return isActive() && userData().role == 'staff';
+    }
+
     function ownsBatch(batchId) {
       return isTeacher() &&
         get(/databases/$(database)/documents/batches/$(batchId)).data.teacherId == request.auth.uid;
@@ -75,6 +79,17 @@ service cloud.firestore {
         isTeacher() && request.auth.uid == uid &&
         request.resource.data.status == resource.data.status &&
         request.resource.data.employeeCode == resource.data.employeeCode
+      );
+      allow delete: if false;
+    }
+
+    match /staff/{uid} {
+      allow read: if isAdmin() || (isStaff() && request.auth.uid == uid);
+      allow create: if isAdmin();
+      allow update: if isAdmin() || (
+        isStaff() && request.auth.uid == uid &&
+        request.resource.data.status == resource.data.status &&
+        request.resource.data.staffCode == resource.data.staffCode
       );
       allow delete: if false;
     }
@@ -138,6 +153,30 @@ service cloud.firestore {
       allow update, delete: if isAdmin() || (isTeacher() && resource.data.teacherId == request.auth.uid);
     }
 
+    // --- Live classes ---
+
+    match /liveClasses/{liveClassId} {
+      allow read: if isActive();
+      allow create: if isAdmin() || (
+        isTeacher() &&
+        request.resource.data.teacherId == request.auth.uid &&
+        ownsBatch(request.resource.data.batchId)
+      );
+      allow update, delete: if isAdmin() || (isTeacher() && resource.data.teacherId == request.auth.uid);
+    }
+
+    // --- Class updates ---
+
+    match /classUpdates/{classUpdateId} {
+      allow read: if isActive();
+      allow create: if isAdmin() || (
+        isTeacher() &&
+        request.resource.data.teacherId == request.auth.uid &&
+        ownsBatch(request.resource.data.batchId)
+      );
+      allow update, delete: if isAdmin() || (isTeacher() && resource.data.teacherId == request.auth.uid);
+    }
+
     // --- Fees ---
 
     match /feeInvoices/{invoiceId} {
@@ -166,6 +205,17 @@ service cloud.firestore {
         ownsBatch(request.resource.data.targetId)
       );
       allow update, delete: if isAdmin() || (isTeacher() && resource.data.createdBy == request.auth.uid);
+    }
+
+    // --- Salary & expenses ---
+
+    match /salaryPayments/{paymentId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.recipientId == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    match /expenses/{expenseId} {
+      allow read, write: if isAdmin();
     }
   }
 }

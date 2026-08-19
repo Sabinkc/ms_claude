@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../features/admin/screens/admin_home_screen.dart';
 import '../../features/auth/providers/auth_provider.dart';
 import '../../features/auth/screens/login_screen.dart';
+import '../../features/staff/screens/staff_home_screen.dart';
 import '../../features/student/screens/student_home_screen.dart';
 import '../../features/teacher/screens/teacher_home_screen.dart';
 import '../widgets/loading_indicator.dart';
@@ -40,6 +41,7 @@ class AuthGate extends StatelessWidget {
         }
         if (user.isAdmin) return const AdminHomeScreen();
         if (user.isTeacher) return const TeacherHomeScreen();
+        if (user.isStaff) return const StaffHomeScreen();
         return const StudentHomeScreen();
     }
   }

@@ -12,6 +12,8 @@ class Assignment {
     required this.description,
     required this.dueDate,
     required this.createdAt,
+    this.attachmentUrl,
+    this.attachmentType,
   });
 
   final String id;
@@ -23,6 +25,10 @@ class Assignment {
   final String description;
   final DateTime dueDate;
   final DateTime createdAt;
+  final String? attachmentUrl;
+  final String? attachmentType;
+
+  bool get hasAttachment => attachmentUrl != null;
 
   factory Assignment.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data()!;
@@ -36,6 +42,8 @@ class Assignment {
       description: data['description'] as String? ?? '',
       dueDate: (data['dueDate'] as Timestamp?)?.toDate() ?? DateTime.now(),
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      attachmentUrl: data['attachmentUrl'] as String?,
+      attachmentType: data['attachmentType'] as String?,
     );
   }
 }
